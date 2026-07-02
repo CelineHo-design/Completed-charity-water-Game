@@ -20,18 +20,24 @@ Fonts:
 
 * { box-sizing: border-box; }
 :root{
-  --bg:#0f2b1e;
-  --panel:#112a20;
-  --accent:#3ec7ff;
+  --bg:#071d14;
+  --surface:#112a20;
+  --accent:#2e9df7;
+  --accent-strong:#ffc907;
   --muted:#9bb39f;
-  --win:#ffc907;
+  --hero:#8bd1cb;
+  --panel:#0f2b1e;
 }
-body{ margin:0; font-family: 'Proxima Nova', 'Avenir', 'Helvetica Neue', Helvetica, Arial, sans-serif; background:linear-gradient(180deg,#071812 0%, #0d2b1f 100%); color:#dff2e6; padding:24px; }
-.app{ max-width:420px; margin:20px auto; }
+body{ margin:0; font-family: 'Proxima Nova', 'Avenir', 'Helvetica Neue', Helvetica, Arial, sans-serif; background:radial-gradient(circle at top, rgba(255,201,7,0.18), transparent 30%), linear-gradient(180deg,#071812 0%, #0d2b1f 100%); color:#dff2e6; padding:24px; }
+.app{ max-width:540px; margin:20px auto; }
 *{ font-family: inherit; }
-.title{ text-align:center; padding:18px 12px; }
-.title{ display:none; }
-.hero{ text-align:center; margin:18px 0 6px; }
+.title{ display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; padding:18px 12px; }
+.brand-logo{ max-width:280px; width:100%; height:auto; }
+.hero{ position:relative; text-align:center; margin:18px 0 6px; padding-top:80px; overflow:hidden; }
+.hero-art{ position:absolute; left:50%; top:0; transform:translate(-50%,-10%); width:220px; max-width:80%; opacity:0.92; pointer-events:none; z-index:0; }
+.hero .drop-graphic,
+.hero .hero-title,
+.hero .hero-sub{ position:relative; z-index:1; }
 .drop-graphic{ font-size:44px; margin-top:6px; }
 .sponsor-note{ margin-top:10px; text-align:center; color:#a7dbff; font-size:14px; }
 .sponsor-note a{ color:#fff; text-decoration:underline; }
@@ -42,8 +48,8 @@ body{ margin:0; font-family: 'Proxima Nova', 'Avenir', 'Helvetica Neue', Helveti
 .screen{ display:none; }
 .screen.active{ display:block; }
 .intro{ background:var(--panel); padding:18px; border-radius:12px; margin-bottom:12px; color:#e6f7ee; }
-.intro-card{ background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:22px; border-radius:14px; margin:18px 0; border:1px solid rgba(255,255,255,0.02); }
-.intro-card p{ margin:0 0 18px; line-height:1.5; color:#d9f1e6; }
+.intro-card{ background:linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)); padding:22px; border-radius:18px; margin:18px 0; border:1px solid rgba(255,255,255,0.08); box-shadow:0 18px 40px rgba(0,0,0,0.18); }
+.intro-card p{ margin:0 0 18px; line-height:1.6; color:#e4f4ea; }
 .difficulty-panel{ display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
 .difficulty-label{ font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:0.16em; }
 .difficulty-options{ display:flex; gap:10px; flex-wrap:wrap; }
@@ -95,7 +101,9 @@ body{ margin:0; font-family: 'Proxima Nova', 'Avenir', 'Helvetica Neue', Helveti
 .confetti-piece{ position:fixed; width:10px; height:14px; opacity:0.9; transform:translateY(0); z-index:2000; pointer-events:none; animation:confetti-fall 2500ms ease-out forwards; }
 @keyframes confetti-fall{ 0%{ transform:translateY(-10vh) rotate(0deg); } 100%{ transform:translateY(110vh) rotate(540deg); opacity:0.95; } }
 
-.credits{ text-align:center; margin-top:18px; color:var(--muted); font-size:13px; }
+.credits{ text-align:center; margin-top:18px; color:var(--muted); font-size:13px; display:flex; flex-direction:column; gap:10px; align-items:center; }
+.logo-row{ display:flex; align-items:center; gap:10px; justify-content:center; }
+.footer-logo{ width:90px; max-width:100%; height:auto; }
 .charity-links{ margin-top:8px; display:flex; gap:12px; flex-wrap:wrap; justify-content:center; font-size:13px; }
 .charity-links a{ color:#8fd4ff; text-decoration:none; border-bottom:1px dashed rgba(143,212,255,0.7); }
 .charity-links a:hover{ color:#d6f4ff; border-color:#d6f4ff; }
