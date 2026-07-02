@@ -1,49 +1,115 @@
 // Water Hero - game core
 
-const TILE = { EMPTY:0, ROCK:1, MUD:2, VILLAGE:3, START:4, PENALTY:5 };
+const TILE = { EMPTY:0, ROCK:1, MUD:2, VILLAGE:3, START:4, PENALTY:5, ITEM:6 };
+
+const SOUND_FILES = {
+  click: 'audio/click.wav',
+  collect: 'audio/collect.wav',
+  miss: 'audio/miss.wav',
+  win: 'audio/win.wav'
+};
+
+const MILESTONES = [
+  { threshold: 10, text: 'Halfway there!' },
+  { threshold: 30, text: 'Keep going!' },
+  { threshold: 60, text: 'You are unstoppable!' },
+  { threshold: 100, text: 'Village champion!' }
+];
 
 const levels = [
-  // small sample levels; 7x7 grid
   {
     title: 'Village Path',
     width:7, height:7,
-    moves: 30,
+    moves: 28,
     tiles: [
-      [0,0,0,0,0,0,0],
-      [0,1,0,5,0,1,0],
-      [0,1,0,5,0,1,0],
-      [4,0,0,0,0,0,3],
-      [0,1,0,5,0,1,0],
-      [0,1,0,5,0,1,0],
-      [0,0,0,0,0,0,0]
+      [0,0,1,1,0,2,0],
+      [0,1,2,1,6,1,0],
+      [0,1,0,1,0,1,0],
+      [4,0,0,1,5,0,3],
+      [0,0,0,1,2,1,0],
+      [0,1,0,0,0,0,6],
+      [0,0,0,1,0,1,0]
     ],
     player: { x:0, y:3 }
   },
   {
     title: 'Rocky Ridge',
     width:7,height:7,
-    moves:24,
-    // redesigned to ensure a winnable path (start at left center, village right center)
+    moves:26,
     tiles:[
       [0,0,0,1,0,0,0],
       [0,1,0,1,0,1,0],
+      [0,5,0,1,2,1,0],
+      [4,0,0,1,0,0,3],
+      [0,1,0,1,2,1,0],
+      [0,0,0,0,0,0,0],
+      [0,1,2,1,0,1,0]
+    ],
+    player:{ x:0,y:3 }
+  },
+  {
+    title: 'Spring Crossing',
+    width:7,height:7,
+    moves:30,
+    tiles:[
+      [0,1,0,1,0,0,0],
+      [0,1,2,1,2,1,0],
+      [0,0,0,0,0,1,0],
+      [4,0,1,1,0,0,3],
+      [0,0,2,0,2,0,0],
       [0,1,0,1,0,1,0],
-      [4,0,0,0,5,0,3],
+      [0,0,0,1,0,0,0]
+    ],
+    player:{ x:0,y:3 }
+  },
+  {
+    title: 'Forest Channel',
+    width:7,height:7,
+    moves:28,
+    tiles:[
       [0,1,0,1,0,1,0],
-      [0,1,0,0,0,1,0],
+      [0,2,0,1,2,1,0],
+      [0,0,0,0,0,0,0],
+      [4,1,1,1,0,5,3],
+      [0,0,2,1,0,1,0],
+      [0,1,0,1,0,1,0],
+      [0,0,0,1,0,0,0]
+    ],
+    player:{ x:0,y:3 }
+  },
+  {
+    title: 'Cliffside Push',
+    width:7,height:7,
+    moves:24,
+    tiles:[
+      [0,1,0,1,0,1,0],
+      [0,1,5,1,5,1,0],
+      [0,0,0,0,0,0,0],
+      [4,0,1,1,1,0,3],
+      [0,1,0,1,2,1,0],
+      [0,1,0,0,0,0,0],
       [0,0,0,1,0,0,0]
     ],
     player:{ x:0,y:3 }
   }
 ];
 
+const DIFFICULTIES = {
+  easy: { label:'Easy', movesMultiplier:1.2, obstacleClear:true, scoreMultiplier:0.8 },
+  normal: { label:'Normal', movesMultiplier:1, obstacleClear:false, scoreMultiplier:1 },
+  hard: { label:'Hard', movesMultiplier:0.8, obstacleClear:false, scoreMultiplier:1.3 }
+};
+
 const state = {
   levelIndex: 0,
+  difficulty:'normal',
   grid: null,
   player: {x:0,y:0},
   movesLeft: 0,
   totalScore: 0,
-  animating: false
+  levelScore: 0,
+  animating: false,
+  milestonesReached: new Set()
 };
 
 // DOM refs
@@ -64,19 +130,25 @@ function loadProgress(){
 function startLevel(index){
   state.levelIndex = index%levels.length;
   const lvl = levels[state.levelIndex];
-  state.movesLeft = lvl.moves;
+  const diff = DIFFICULTIES[state.difficulty];
+  state.movesLeft = Math.max(5, Math.floor(lvl.moves * diff.movesMultiplier));
+  state.levelScore = 0;
   state.grid = lvl.tiles.map(r=>r.slice());
   state.player = { x: lvl.player.x, y: lvl.player.y };
   renderLevel();
   showScreen('play');
+  $('#milestone-banner').classList.remove('active');
+  checkMilestones();
 }
 
 function renderLevel(){
   const lvl = levels[state.levelIndex];
+  const difficulty = DIFFICULTIES[state.difficulty];
   $('#level-title').textContent = lvl.title + ` (Level ${state.levelIndex+1})`;
+  $('#difficulty-display').textContent = difficulty.label;
   $('#moves-remaining').textContent = state.movesLeft;
   $('#total-score').textContent = state.totalScore;
-  $('#level-score').textContent = 0;
+  $('#level-score').textContent = state.levelScore; 
 
   // grid element
   const cols = lvl.width;
@@ -96,9 +168,10 @@ function renderLevel(){
         cell.classList.add('player');
         cell.textContent = '💧';
       } else if (tileType === TILE.ROCK) { cell.classList.add('rock'); cell.textContent='⛰'; }
-      else if (tileType === TILE.MUD) { cell.classList.add('mud'); cell.textContent='~'; }
+      else if (tileType === TILE.MUD) { cell.classList.add('mud'); cell.textContent='!'; }
       else if (tileType === TILE.VILLAGE){ cell.classList.add('village'); cell.textContent='🏠'; }
       else if (tileType === TILE.PENALTY){ cell.classList.add('mud'); cell.textContent='!'; }
+      else if (tileType === TILE.ITEM){ cell.classList.add('item'); cell.textContent='💎'; }
       else { cell.classList.add('empty'); cell.textContent=''; }
       gridEl.appendChild(cell);
     }
@@ -128,30 +201,56 @@ function movePlayer(dx,dy){
   const tile = state.grid[ny][nx];
   const cost = tile===TILE.MUD?2:1;
   if (state.movesLeft < cost) { state.movesLeft = 0; updateMoves(); checkLose(); return; }
-  state.player.x = nx; state.player.y = ny; state.movesLeft -= cost; updateMoves(); renderLevel(); handleSpecialTile(); checkWin();
+  state.player.x = nx; state.player.y = ny;
+  state.movesLeft -= cost;
+  updateMoves();
+  if (tile===TILE.ITEM){ collectItem(nx, ny); }
+  if (tile===TILE.PENALTY || tile===TILE.MUD){ handleSpecialTile(tile); }
+  if (tile===TILE.PENALTY){ removeObstacle(nx, ny); }
+  if (tile===TILE.MUD && DIFFICULTIES[state.difficulty].obstacleClear){ removeObstacle(nx, ny); }
+  renderLevel();
+  checkWin();
 }
 
 // handle special tiles after move
-function handleSpecialTile(){
-  const t = state.grid[state.player.y][state.player.x];
-  if (t === TILE.PENALTY){
-    // subtract 10 points from total score as a challenge
-    state.totalScore = Math.max(0, state.totalScore - 10);
-    // visual feedback: floating -10
-    showPenaltyAt(state.player.x, state.player.y, -10);
+function handleSpecialTile(tile){
+  const t = tile !== undefined ? tile : state.grid[state.player.y][state.player.x];
+  if (t === TILE.PENALTY || t === TILE.MUD){
+    const penalty = t === TILE.PENALTY ? 10 : 5;
+    state.totalScore = Math.max(0, state.totalScore - penalty);
+    state.levelScore = Math.max(0, state.levelScore - penalty);
+    showFloatingText(state.player.x, state.player.y, `-${penalty}`, '#ff8c8c');
     $('#total-score').textContent = state.totalScore;
+    $('#level-score').textContent = state.levelScore;
     saveProgress();
+    playSound('miss');
   }
 }
 
-function showPenaltyAt(x,y,amount){
-  const rect = gridContainer.getBoundingClientRect();
+function removeObstacle(x,y){
+  if (state.grid[y][x]===TILE.MUD || state.grid[y][x]===TILE.PENALTY){
+    state.grid[y][x] = TILE.EMPTY;
+    const cell = gridContainer.querySelector(`.tile[data-x='${x}'][data-y='${y}']`);
+    if (cell){ cell.className = 'tile empty'; cell.textContent = ''; cell.classList.add('cleared');
+      setTimeout(()=> cell.classList.remove('cleared'), 600);
+    }
+  }
+}
+
+function showFloatingText(x,y,text,color){
   const cell = gridContainer.querySelector(`.tile[data-x='${x}'][data-y='${y}']`);
   if (!cell) return;
   const r = cell.getBoundingClientRect();
   const el = document.createElement('div');
-  el.style.position='fixed'; el.style.left = (r.left + r.width/2) + 'px'; el.style.top = (r.top + r.height/2) + 'px';
-  el.style.color = '#ffddde'; el.style.fontWeight='700'; el.style.transform='translate(-50%,-50%)'; el.textContent = `${amount}`;
+  el.style.position='fixed';
+  el.style.left = (r.left + r.width/2) + 'px';
+  el.style.top = (r.top + r.height/2) + 'px';
+  el.style.color = color || '#ffddde';
+  el.style.fontWeight='700';
+  el.style.transform='translate(-50%,-50%)';
+  el.style.pointerEvents='none';
+  el.style.zIndex='1000';
+  el.textContent = text;
   document.body.appendChild(el);
   setTimeout(()=>{ el.style.transition='all 900ms ease'; el.style.transform='translate(-50%,-160%)'; el.style.opacity='0'; },20);
   setTimeout(()=>el.remove(),1200);
@@ -162,18 +261,23 @@ function updateMoves(){ $('#moves-remaining').textContent = state.movesLeft; }
 function checkWin(){
   const t = state.grid[state.player.y][state.player.x];
   if (t===TILE.VILLAGE){
+    const difficulty = DIFFICULTIES[state.difficulty];
     const base = 100;
     const bonus = state.movesLeft * 10;
-    const total = base + bonus;
+    const rawTotal = base + bonus;
+    const total = Math.floor(rawTotal * difficulty.scoreMultiplier);
+    state.levelScore += total;
     state.totalScore += total;
     $('#base-score').textContent = `+${base}`;
     $('#moves-bonus').textContent = `+${bonus}`;
     $('#win-total').textContent = `+${total}`;
-    $('#level-score').textContent = total;
+    $('#level-score').textContent = state.levelScore;
     $('#total-score').textContent = state.totalScore;
     saveProgress();
     showModal('win');
+    playSound('win');
     celebrate();
+    checkMilestones();
   }
 }
 
@@ -193,6 +297,45 @@ function hideModals(){
   $('#modal-win').setAttribute('aria-hidden','true');
 }
 
+function playSound(name){
+  if (!SOUND_FILES[name]) return;
+  try{
+    const audio = new Audio(SOUND_FILES[name]);
+    audio.currentTime = 0;
+    audio.play();
+  }catch(e){ }
+}
+
+function collectItem(x,y){
+  state.grid[y][x] = TILE.EMPTY;
+  const value = 20;
+  state.totalScore += value;
+  state.levelScore += value;
+  $('#total-score').textContent = state.totalScore;
+  $('#level-score').textContent = state.levelScore;
+  showFloatingText(x, y, `+${value}`, '#8ef9ff');
+  saveProgress();
+  playSound('collect');
+  checkMilestones();
+}
+
+function checkMilestones(){
+  MILESTONES.forEach(ms => {
+    if (state.totalScore >= ms.threshold && !state.milestonesReached.has(ms.threshold)){
+      state.milestonesReached.add(ms.threshold);
+      showMilestoneMessage(ms.text);
+    }
+  });
+}
+
+function showMilestoneMessage(message){
+  const banner = $('#milestone-banner');
+  banner.textContent = message;
+  banner.classList.add('active');
+  clearTimeout(banner.hideTimer);
+  banner.hideTimer = setTimeout(()=> banner.classList.remove('active'), 2400);
+}
+
 // Input handlers
 window.addEventListener('keydown', e=>{
   const k = e.key.toLowerCase();
@@ -205,16 +348,23 @@ window.addEventListener('keydown', e=>{
 // On-screen controls
 document.addEventListener('click', e=>{
   const dir = e.target.closest('.dir');
-  if (dir){ const d = dir.dataset.dir; if (d==='up') movePlayer(0,-1); if (d==='down') movePlayer(0,1); if (d==='left') movePlayer(-1,0); if (d==='right') movePlayer(1,0); }
+  if (dir){
+    playSound('click');
+    const d = dir.dataset.dir;
+    if (d==='up') movePlayer(0,-1);
+    if (d==='down') movePlayer(0,1);
+    if (d==='left') movePlayer(-1,0);
+    if (d==='right') movePlayer(1,0);
+  }
 });
 
 // UI buttons
-$('#play-btn').addEventListener('click', ()=>{ startLevel(state.levelIndex); });
-$('#retry-btn').addEventListener('click', ()=>{ hideModals(); startLevel(state.levelIndex); });
-$('#home-from-lose').addEventListener('click', ()=>{ hideModals(); showScreen('start'); });
-$('#home-from-win').addEventListener('click', ()=>{ hideModals(); showScreen('start'); });
-$('#next-level').addEventListener('click', ()=>{ hideModals(); startLevel(state.levelIndex+1); });
-$('#reset-game').addEventListener('click', ()=>{ localStorage.removeItem('waterHero.progress'); state.totalScore=0; state.levelIndex=0; $('#total-score').textContent=0; renderLevelButtons(); showScreen('start'); });
+$('#play-btn').addEventListener('click', ()=>{ playSound('click'); startLevel(state.levelIndex); });
+$('#retry-btn').addEventListener('click', ()=>{ playSound('click'); hideModals(); startLevel(state.levelIndex); });
+$('#home-from-lose').addEventListener('click', ()=>{ playSound('click'); hideModals(); showScreen('start'); });
+$('#home-from-win').addEventListener('click', ()=>{ playSound('click'); hideModals(); showScreen('start'); });
+$('#next-level').addEventListener('click', ()=>{ playSound('click'); hideModals(); startLevel(state.levelIndex+1); });
+$('#reset-game').addEventListener('click', ()=>{ playSound('click'); localStorage.removeItem('waterHero.progress'); state.totalScore=0; state.levelIndex=0; state.milestonesReached.clear(); $('#total-score').textContent=0; renderLevelButtons(); showScreen('start'); });
 
 // celebrate - simple confetti
 function celebrate(){
@@ -256,6 +406,23 @@ function playWinSound(){
   }catch(e){ /* ignore if Audio API not available or blocked */ }
 }
 
+// difficulty buttons
+function renderDifficultyOptions(){
+  const wrap = $('#difficulty-options'); wrap.innerHTML='';
+  Object.entries(DIFFICULTIES).forEach(([key,diff])=>{
+    const button = document.createElement('button');
+    button.className = `level-btn difficulty-btn${state.difficulty===key?' active':''}`;
+    button.textContent = diff.label;
+    button.addEventListener('click', ()=>{
+      state.difficulty = key;
+      document.querySelectorAll('.difficulty-btn').forEach(btn=>btn.classList.remove('active'));
+      button.classList.add('active');
+      $('#difficulty-display').textContent = diff.label;
+    });
+    wrap.appendChild(button);
+  });
+}
+
 // level buttons
 function renderLevelButtons(){
   const wrap = $('#level-buttons'); wrap.innerHTML='';
@@ -266,6 +433,6 @@ function renderLevelButtons(){
 }
 
 // init
-loadProgress(); renderLevelButtons(); showScreen('start');
+loadProgress(); renderDifficultyOptions(); renderLevelButtons(); showScreen('start');
 
 

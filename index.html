@@ -23,6 +23,10 @@
 
         <div class="intro-card">
           <p>The village is thirsty. You must carry clean water across the land — but the path is blocked by <strong>rocks</strong> and <strong>muddy patches</strong>. Reach the <strong>village</strong> before you run out of moves!</p>
+          <div class="difficulty-panel">
+            <div class="difficulty-label">Choose difficulty</div>
+            <div id="difficulty-options" class="difficulty-options"></div>
+          </div>
           <div class="cta-row">
             <button id="play-btn" class="primary large">▶ Play Game</button>
           </div>
@@ -34,6 +38,7 @@
         </div>
 
         <div class="home-footer">Arrow keys / WASD to move · On-screen buttons on mobile</div>
+        <div class="sponsor-note">Sponsored by <a href="https://www.charitywater.org/" target="_blank" rel="noreferrer noopener">charity: water</a></div>
         <div class="home-actions"><button id="reset-game" class="level-btn">Reset</button></div>
       </section>
 
@@ -41,11 +46,13 @@
         <div class="play-header">
           <div class="level-info">
             <div id="level-title">Village Path</div>
+            <div id="difficulty-display" class="difficulty-display">Normal</div>
             <div class="scores">
               <div>Level Score: <span id="level-score">0</span></div>
               <div>Total Score: <span id="total-score">0</span></div>
             </div>
           </div>
+          <div id="milestone-banner" class="milestone-banner" aria-live="polite"></div>
           <div class="moves-remaining">Moves remaining: <span id="moves-remaining">0</span></div>
         </div>
 
@@ -92,7 +99,13 @@
       </div>
     </div>
 
-    <footer class="credits">Use arrow keys or WASD — on-screen buttons for mobile</footer>
+    <footer class="credits">
+      <div>Built in support of <strong>charity: water</strong>.</div>
+      <div class="charity-links">
+        <a href="https://www.charitywater.org/" target="_blank" rel="noreferrer noopener">charity: water website</a>
+        <a href="https://www.charitywater.org/donate/" target="_blank" rel="noreferrer noopener">Donate to charity: water</a>
+      </div>
+    </footer>
 
     <script src="script.js"></script>
   </div>

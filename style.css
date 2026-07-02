@@ -26,12 +26,16 @@ Fonts:
   --muted:#9bb39f;
   --win:#ffc907;
 }
-body{ margin:0; font-family: Inter, Arial, sans-serif; background:linear-gradient(180deg,#071812 0%, #0d2b1f 100%); color:#dff2e6; padding:24px; }
+body{ margin:0; font-family: 'Proxima Nova', 'Avenir', 'Helvetica Neue', Helvetica, Arial, sans-serif; background:linear-gradient(180deg,#071812 0%, #0d2b1f 100%); color:#dff2e6; padding:24px; }
 .app{ max-width:420px; margin:20px auto; }
+*{ font-family: inherit; }
 .title{ text-align:center; padding:18px 12px; }
 .title{ display:none; }
 .hero{ text-align:center; margin:18px 0 6px; }
 .drop-graphic{ font-size:44px; margin-top:6px; }
+.sponsor-note{ margin-top:10px; text-align:center; color:#a7dbff; font-size:14px; }
+.sponsor-note a{ color:#fff; text-decoration:underline; }
+.sponsor-note a:hover{ color:#d6f4ff; }
 .hero-title{ margin:6px 0 0; font-size:64px; font-weight:800; color:#fff; letter-spacing:1px; }
 .hero-sub{ margin:8px 0 18px; color:var(--muted); }
 .subtitle{ display:none; }
@@ -40,6 +44,12 @@ body{ margin:0; font-family: Inter, Arial, sans-serif; background:linear-gradien
 .intro{ background:var(--panel); padding:18px; border-radius:12px; margin-bottom:12px; color:#e6f7ee; }
 .intro-card{ background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:22px; border-radius:14px; margin:18px 0; border:1px solid rgba(255,255,255,0.02); }
 .intro-card p{ margin:0 0 18px; line-height:1.5; color:#d9f1e6; }
+.difficulty-panel{ display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
+.difficulty-label{ font-size:14px; color:var(--muted); text-transform:uppercase; letter-spacing:0.16em; }
+.difficulty-options{ display:flex; gap:10px; flex-wrap:wrap; }
+.difficulty-btn{ flex:1 1 calc(33% - 6px); min-width:88px; padding:10px 12px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); color:#d9f1e6; border-radius:12px; cursor:pointer; font-weight:700; transition:transform 120ms ease, background 120ms ease, border-color 120ms ease; }
+.difficulty-btn:hover{ transform:translateY(-1px); background:rgba(255,255,255,0.08); }
+.difficulty-btn.active{ background:linear-gradient(180deg,#3db0ff,#2a90d6); border-color:#7cc9ff; color:#fff; }
 .primary{ background:linear-gradient(180deg,#3db0ff,#2a90d6); color:white; border:none; padding:12px 18px; border-radius:12px; cursor:pointer; box-shadow:0 8px 30px rgba(45,160,255,0.18); font-weight:700; }
 .primary.large{ padding:16px 28px; font-size:20px; border-radius:18px; }
 .level-select{ margin-top:12px; text-align:center; color:var(--muted); }
@@ -55,6 +65,9 @@ body{ margin:0; font-family: Inter, Arial, sans-serif; background:linear-gradien
 .level-info #level-title{ font-weight:700; }
 .scores{ font-size:13px; color:var(--muted); }
 .moves-remaining{ color:var(--muted); font-size:14px; }
+.milestone-banner{ min-height:24px; margin-bottom:12px; color:#ffd96e; font-size:15px; text-align:center; opacity:0; transition:opacity 180ms ease; }
+.milestone-banner.active{ opacity:1; }
+.tile.item{ background:linear-gradient(180deg,#4ca7ff,#3a5ed5); color:#fff; font-size:20px; }
 
 .grid-container{ background:linear-gradient(180deg,#0f2b1e,#123827); padding:12px; border-radius:12px; display:grid; justify-content:center; }
 .grid{ display:grid; gap:6px; }
@@ -64,6 +77,8 @@ body{ margin:0; font-family: Inter, Arial, sans-serif; background:linear-gradien
 .tile.mud{ background:#6b4b2b; }
 .tile.village{ background:linear-gradient(180deg,#ffe7b0,#ffd48a); color:#2a2a2a; font-weight:700; }
 .player{ background:linear-gradient(180deg,#64dfff,#2aa6e6); color:#052b35; border-radius:6px; box-shadow:0 4px 8px rgba(0,0,0,0.25); }
+.tile.cleared{ animation:tile-clear 0.4s ease forwards; }
+@keyframes tile-clear{ 0%{ box-shadow: inset 0 0 0 0 rgba(255,255,255,0.5); } 50%{ box-shadow: inset 0 0 0 12px rgba(102,255,255,0.35); } 100%{ box-shadow: inset 0 0 0 0 rgba(255,255,255,0); }}
 
 .controls{ display:flex; justify-content:center; margin-top:14px; }
 .dpad{ display:flex; flex-direction:column; align-items:center; gap:8px; }
@@ -81,5 +96,8 @@ body{ margin:0; font-family: Inter, Arial, sans-serif; background:linear-gradien
 @keyframes confetti-fall{ 0%{ transform:translateY(-10vh) rotate(0deg); } 100%{ transform:translateY(110vh) rotate(540deg); opacity:0.95; } }
 
 .credits{ text-align:center; margin-top:18px; color:var(--muted); font-size:13px; }
+.charity-links{ margin-top:8px; display:flex; gap:12px; flex-wrap:wrap; justify-content:center; font-size:13px; }
+.charity-links a{ color:#8fd4ff; text-decoration:none; border-bottom:1px dashed rgba(143,212,255,0.7); }
+.charity-links a:hover{ color:#d6f4ff; border-color:#d6f4ff; }
 
 @media (min-width:520px){ .app{ max-width:560px; } .tile{ width:56px; height:56px; } }
